@@ -275,7 +275,7 @@
     <section class="stats" aria-label="Monthly summary">
       <article class="stat-card"><span class="stat-icon">🎯</span><div><div class="stat-label">Monthly goals</div><div class="stat-value" id="statGoals">0 <small>goals</small></div></div></article>
       <article class="stat-card"><span class="stat-icon">☑️</span><div><div class="stat-label">Tasks completed</div><div class="stat-value" id="statTasks">0 <small>/ 0</small></div></div></article>
-      <article class="stat-card"><span class="stat-icon">📚</span><div><div class="stat-label">Study hours this month</div><div class="stat-value" id="statHours">0 <small>hrs</small></div></div></article>
+      <article class="stat-card"><span class="stat-icon">📚</span><div><div class="stat-label">Study time this month</div><div class="stat-value" id="statHours">0 min</div></div></article>
       <article class="stat-card"><span class="stat-icon">🌱</span><div><div class="stat-label">Habits today</div><div class="stat-value" id="statHabits">0 <small>/ 0</small></div></div></article>
     </section>
 
@@ -305,7 +305,7 @@
         </div>
         <div class="day-summary">
           <span class="day-summary-icon">📖</span>
-          <div><strong id="selectedHours">0 hrs</strong><small>studied on this day</small></div>
+          <div><strong id="selectedHours">0 min</strong><small>studied on this day</small></div>
         </div>
         <div class="inline-add">
           <input id="quickTaskInput" type="text" placeholder="Add a quick task..." maxlength="120" aria-label="New task">
@@ -339,7 +339,7 @@
         </div>
         <div class="day-summary">
           <span class="day-summary-icon">⏳</span>
-          <div><strong id="studyDayTotal">0 hrs</strong><small>Total study time on the selected day</small></div>
+          <div><strong id="studyDayTotal">0 min</strong><small>Total study time on the selected day</small></div>
         </div>
         <div class="study-goal-row">
           <label for="dailyStudyGoal">Daily study goal</label>
@@ -458,6 +458,27 @@
         return dateKey && dateKey.slice(0, 7) === month.getFullYear() + "-" + String(month.getMonth() + 1).padStart(2, "0");
       }
 
+      function getSessionMinutes(session) {
+        return Math.max(0, Math.round(Number(session.hours || 0) * 60));
+      }
+
+      function formatStudyTime(totalMinutes) {
+        const minutes = Math.max(0, Math.round(totalMinutes));
+        const hours = Math.floor(minutes / 60);
+        const remainder = minutes % 60;
+        if (!hours) return minutes + " min";
+        if (!remainder) return hours + (hours === 1 ? " hr" : " hrs");
+        return hours + "h " + remainder + "m";
+      }
+
+      function formatCompactStudyTime(totalMinutes) {
+        const minutes = Math.max(0, Math.round(totalMinutes));
+        const hours = Math.floor(minutes / 60);
+        const remainder = minutes % 60;
+        if (!hours) return minutes + "m";
+        return hours + "h" + (remainder ? remainder + "m" : "");
+      }
+
       function formatDate(dateKey, options) {
         const date = new Date(dateKey + "T12:00:00");
         return new Intl.DateTimeFormat("en-GB", options || { weekday: "long", day: "numeric", month: "long" }).format(date);
@@ -507,12 +528,12 @@
           const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
           const key = toDateKey(date);
           const dayTasks = state.tasks.filter(task => task.date === key);
-          const hours = state.sessions.filter(session => session.date === key).reduce((sum, session) => sum + Number(session.hours || 0), 0);
+          const studyMinutes = state.sessions.filter(session => session.date === key).reduce((sum, session) => sum + getSessionMinutes(session), 0);
           const outside = date.getMonth() !== month.getMonth();
           cells.push(
             '<button type="button" class="day' + (outside ? " outside" : "") + (key === today ? " today" : "") + (key === state.selectedDate ? " selected" : "") + '" data-date="' + key + '" aria-label="' + escapeHtml(formatDate(key)) + '">' +
               '<span class="day-number">' + date.getDate() + '</span>' +
-              (dayTasks.length || hours ? '<span class="day-meta"><i class="day-dot"></i>' + (dayTasks.length ? dayTasks.length + ' tasks' : '') + (hours ? ' ' + hours.toFixed(1) + 'h' : '') + '</span>' : '') +
+              (dayTasks.length || studyMinutes ? '<span class="day-meta"><i class="day-dot"></i>' + (dayTasks.length ? dayTasks.length + ' tasks' : '') + (studyMinutes ? ' ' + formatCompactStudyTime(studyMinutes) : '') + '</span>' : '') +
             '</button>'
           );
         }
@@ -536,22 +557,22 @@
       }
 
       function renderStudyProgress() {
-        const recordedHours = state.sessions
+        const recordedMinutes = state.sessions
           .filter(session => session.date === state.selectedDate)
-          .reduce((sum, session) => sum + Number(session.hours || 0), 0);
-        const activeHours = state.selectedDate === today && timerMode === "focus"
-          ? Math.max(0, Math.min(focusSessionMinutes * 60, focusSessionMinutes * 60 - timerSeconds)) / 3600
+          .reduce((sum, session) => sum + getSessionMinutes(session), 0);
+        const activeMinutes = state.selectedDate === today && timerMode === "focus"
+          ? Math.max(0, Math.min(focusSessionMinutes, focusSessionMinutes - timerSeconds / 60))
           : 0;
-        const hours = recordedHours + activeHours;
+        const totalMinutes = recordedMinutes + activeMinutes;
         const goal = state.studyGoalHours;
-        const percent = Math.round(hours / goal * 1000) / 10;
+        const percent = Math.round(totalMinutes / (goal * 60) * 1000) / 10;
         const barPercent = Math.min(100, percent);
-        const displayHours = hours.toFixed(2).replace(/\.?0+$/, "");
-        $("#selectedHours").textContent = displayHours + " hrs";
-        $("#studyDayTotal").textContent = displayHours + " hrs";
+        const displayTime = formatStudyTime(totalMinutes);
+        $("#selectedHours").textContent = displayTime;
+        $("#studyDayTotal").textContent = displayTime;
         $("#studyProgressFill").style.width = barPercent + "%";
         $("#studyProgressFill").parentElement.setAttribute("aria-valuenow", String(barPercent));
-        $("#studyProgressCaption").textContent = displayHours + " / " + goal + " hrs · " + percent + "%";
+        $("#studyProgressCaption").textContent = displayTime + " / " + goal + " hrs · " + percent + "%";
       }
 
       function renderGoals() {
@@ -585,8 +606,8 @@
         const sessions = state.sessions.filter(session => session.date === state.selectedDate).sort((a, b) => b.createdAt - a.createdAt);
         $("#sessionsList").innerHTML = sessions.length ? sessions.map(session =>
           '<div class="session-row"><span class="stat-icon">📘</span><div class="record-main"><span class="record-title">' + escapeHtml(session.subject) + '</span>' +
-          '<span class="record-sub">Study session · ' + escapeHtml(session.hours) + ' hours</span></div>' +
-          '<span class="session-hours">' + escapeHtml(session.hours) + ' h</span>' +
+          '<span class="record-sub">Study session · ' + escapeHtml(formatStudyTime(getSessionMinutes(session))) + '</span></div>' +
+          '<span class="session-hours">' + escapeHtml(formatStudyTime(getSessionMinutes(session))) + '</span>' +
           '<button class="icon-button" type="button" data-action="edit-session" data-id="' + escapeHtml(session.id) + '" aria-label="Edit session">✎</button>' +
           '<button class="icon-button" type="button" data-action="delete-session" data-id="' + escapeHtml(session.id) + '" aria-label="Delete session">×</button></div>'
         ).join("") : '<div class="empty">Log your first study session, even if it was only half an hour 💪</div>';
@@ -606,11 +627,11 @@
       function renderStats() {
         const goals = state.goals.filter(goal => !goal.month || goal.month === state.month.getFullYear() + "-" + String(state.month.getMonth() + 1).padStart(2, "0")).length;
         const tasks = state.tasks.filter(task => isInMonth(task.date, state.month));
-        const hours = state.sessions.filter(session => isInMonth(session.date, state.month)).reduce((sum, session) => sum + Number(session.hours || 0), 0);
+        const studyMinutes = state.sessions.filter(session => isInMonth(session.date, state.month)).reduce((sum, session) => sum + getSessionMinutes(session), 0);
         const habitsToday = state.habits.filter(habit => habit.logs && habit.logs[today] === true).length;
         $("#statGoals").innerHTML = goals + ' <small>goals</small>';
         $("#statTasks").innerHTML = tasks.filter(task => task.done).length + ' <small>/ ' + tasks.length + '</small>';
-        $("#statHours").innerHTML = hours.toFixed(1).replace(/\.0$/, "") + ' <small>hrs</small>';
+        $("#statHours").textContent = formatStudyTime(studyMinutes);
         $("#statHabits").innerHTML = habitsToday + ' <small>/ ' + state.habits.length + '</small>';
       }
 
@@ -655,7 +676,7 @@
           const minutes = focusSessionMinutes;
           state.sessions.push({
             id: id(), subject: $("#focusSubject").value.trim() || "General revision",
-            date: today, hours: Number((minutes / 60).toFixed(2)), createdAt: Date.now()
+            date: today, hours: minutes / 60, createdAt: Date.now()
           });
           saveState();
           timerMode = "break";
@@ -749,9 +770,10 @@
 
       function addOrEditSession(session) {
         const current = session || {};
+        const currentHours = session ? Number((getSessionMinutes(session) / 60).toFixed(2)) : current.hours;
         openModal(session ? "Edit study session" : "Log study session", '<div class="form-grid">' +
           field("Subject", "subject", current.subject, "text", 'maxlength="60" required placeholder="e.g. Mathematics"') +
-          field("Study time (hours)", "hours", current.hours, "number", 'min="0.1" max="24" step="0.1" required placeholder="e.g. 1.5"') +
+          field("Study time (hours)", "hours", currentHours, "number", 'min="0.01" max="24" step="0.01" required placeholder="e.g. 1.5"') +
           field("Date", "date", current.date || state.selectedDate, "date", "required") +
           '</div>', session ? "Save changes" : "Log session", form => {
             const values = { subject: form.get("subject").trim(), hours: Number(form.get("hours")), date: form.get("date") };
