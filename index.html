@@ -170,6 +170,31 @@
     .section-head h3 { margin: 0; font-size: 17px; }
     .section-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
     .section-head .button { flex: 0 0 auto; }
+    .subject-list, .exam-list { display: grid; gap: 11px; }
+    .subject-block { padding: 14px; border: 1px solid var(--line); border-radius: 15px; background: #fffafd; }
+    .subject-top { display: flex; align-items: center; gap: 10px; }
+    .subject-top .record-main { flex: 1; }
+    .subject-progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .subject-progress .progress-track { flex: 1; margin: 0; }
+    .lesson-list { display: grid; gap: 6px; margin-top: 12px; }
+    .lesson-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 11px; background: white; }
+    .lesson-row .record-main { flex: 1; }
+    .status-pill { flex: 0 0 auto; border-radius: 99px; padding: 5px 8px; color: var(--muted); background: #f7edf1; font-size: 10px; font-weight: 750; }
+    .status-pill.in-progress { color: #9c5b18; background: #fff2db; }
+    .status-pill.mastered { color: var(--green); background: #e6f4ed; }
+    .exam-score { color: var(--red-dark); white-space: nowrap; font-size: 12px; font-weight: 850; }
+    .weekly-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 17px; }
+    .weekly-metric { padding: 12px; border-radius: 13px; background: var(--blush); }
+    .weekly-metric span { display: block; color: var(--muted); font-size: 11px; }
+    .weekly-metric strong { display: block; margin-top: 5px; font-size: 17px; }
+    .week-chart { display: grid; gap: 9px; }
+    .week-day { display: grid; grid-template-columns: 48px minmax(0, 1fr) 65px; align-items: center; gap: 10px; font-size: 11px; }
+    .week-day-label { color: var(--muted); font-weight: 700; }
+    .week-day-time { text-align: left; color: var(--muted); }
+    .week-track { height: 9px; overflow: hidden; border-radius: 99px; background: #f7edf1; }
+    .week-fill { height: 100%; min-width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--red), #ee91b4); }
+    .backup-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+    .backup-copy { max-width: 680px; color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0 0 14px; }
     .focus-card { position: relative; overflow: hidden; color: white; background: linear-gradient(135deg, #c83951, #9d2741); border: 0; }
     .focus-card:after { content: ""; position: absolute; width: 180px; height: 180px; left: -70px; bottom: -100px; border: 1px solid rgba(255,255,255,.16); border-radius: 50%; box-shadow: 0 0 0 22px rgba(255,255,255,.04), 0 0 0 45px rgba(255,255,255,.035); }
     .focus-card .section-head p { color: #f6dce3; }
@@ -332,6 +357,41 @@
         <div class="record-list" id="habitsList"></div>
       </article>
 
+      <article class="card section-card wide">
+        <div class="section-head">
+          <div><h3>📘 Subjects & lessons</h3><p>Track lesson completion and how confident you feel</p></div>
+          <button class="button button-quiet button-small" type="button" data-action="add-subject">＋ Add subject</button>
+        </div>
+        <div class="subject-list" id="subjectsList"></div>
+      </article>
+
+      <article class="card section-card">
+        <div class="section-head">
+          <div><h3>📝 Mock exams & past papers</h3><p>Save your scores and note the mistakes to revisit</p></div>
+          <button class="button button-quiet button-small" type="button" data-action="add-exam">＋ Add result</button>
+        </div>
+        <div class="exam-list" id="examsList"></div>
+      </article>
+
+      <article class="card section-card">
+        <div class="section-head">
+          <div><h3>🔁 Spaced review</h3><p>Review learned lessons after 1, 3, 7, 14 and 30 days</p></div>
+        </div>
+        <div class="record-list" id="reviewsList"></div>
+      </article>
+
+      <article class="card section-card wide">
+        <div class="section-head">
+          <div><h3>📈 Weekly progress</h3><p id="weekRange"></p></div>
+        </div>
+        <div class="weekly-summary">
+          <div class="weekly-metric"><span>Study time</span><strong id="weekStudyTime">0 min</strong></div>
+          <div class="weekly-metric"><span>Tasks completed</span><strong id="weekTasksDone">0 / 0</strong></div>
+          <div class="weekly-metric"><span>Study goal progress</span><strong id="weekGoalProgress">0%</strong></div>
+        </div>
+        <div class="week-chart" id="weekChart"></div>
+      </article>
+
       <article class="card section-card" id="studyCard">
         <div class="section-head">
           <div><h3>📚 Study log</h3><p>Record the time and subject for each session</p></div>
@@ -377,6 +437,18 @@
         </div>
         <div class="record-list" id="notesList"></div>
       </article>
+
+      <article class="card section-card wide">
+        <div class="section-head">
+          <div><h3>💾 Backup & restore</h3><p>Keep a copy of your planner data</p></div>
+        </div>
+        <p class="backup-copy">Your planner is saved in this browser on this device. Export a backup before changing devices or clearing browser data; importing a backup replaces the current planner data.</p>
+        <div class="backup-actions">
+          <button class="button button-quiet button-small" type="button" data-action="export-data">⬇ Export backup</button>
+          <button class="button button-quiet button-small" type="button" data-action="import-data">⬆ Import backup</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </div>
+      </article>
     </section>
     <footer class="footer">Your data is saved in this browser on this device 🤍</footer>
   </main>
@@ -403,6 +475,9 @@
         habits: Array.isArray(saved.habits) ? saved.habits : [],
         sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
         notes: Array.isArray(saved.notes) ? saved.notes : [],
+        subjects: Array.isArray(saved.subjects) ? saved.subjects.map(subject => Object.assign({}, subject, { lessons: Array.isArray(subject.lessons) ? subject.lessons : [] })) : [],
+        exams: Array.isArray(saved.exams) ? saved.exams : [],
+        reviews: Array.isArray(saved.reviews) ? saved.reviews : [],
         studyGoalHours: Math.max(1, Math.min(24, Number(saved.studyGoalHours) || 6)),
         examDate: saved.examDate || nextJuneFirst(),
         selectedDate: today,
@@ -427,7 +502,8 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           goals: state.goals, tasks: state.tasks, habits: state.habits,
           sessions: state.sessions, notes: state.notes, examDate: state.examDate,
-          studyGoalHours: state.studyGoalHours
+          studyGoalHours: state.studyGoalHours, subjects: state.subjects,
+          exams: state.exams, reviews: state.reviews
         }));
       }
 
@@ -484,6 +560,24 @@
         return new Intl.DateTimeFormat("en-GB", options || { weekday: "long", day: "numeric", month: "long" }).format(date);
       }
 
+      function addDays(dateKey, days) {
+        const date = new Date(dateKey + "T12:00:00");
+        date.setDate(date.getDate() + days);
+        return toDateKey(date);
+      }
+
+      function isValidDateKey(value) {
+        if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const date = new Date(value + "T12:00:00");
+        return !Number.isNaN(date.getTime()) && toDateKey(date) === value;
+      }
+
+      function daysBetween(startDate, endDate) {
+        const start = new Date(startDate + "T12:00:00");
+        const end = new Date(endDate + "T12:00:00");
+        return Math.max(0, Math.round((end - start) / 86400000));
+      }
+
       function showToast(message) {
         const toast = $("#toast");
         toast.textContent = message;
@@ -495,14 +589,19 @@
       function render() {
         $("#todayLabel").textContent = formatDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
         $("#examDate").value = state.examDate;
+        $("#dailyStudyGoal").value = state.studyGoalHours;
         renderCountdown();
         renderCalendar();
         renderDay();
         renderGoals();
         renderHabits();
+        renderSubjects();
+        renderExams();
+        renderReviews();
         renderSessions();
         renderNotes();
         renderStats();
+        renderWeeklyStats();
       }
 
       function renderCountdown() {
@@ -602,6 +701,68 @@
         }).join("") : '<div class="empty">Add a good habit, like reviewing formulas or getting to bed early 🌱</div>';
       }
 
+      function renderSubjects() {
+        $("#subjectsList").innerHTML = state.subjects.length ? state.subjects.map(subject => {
+          const lessons = Array.isArray(subject.lessons) ? subject.lessons : [];
+          const mastered = lessons.filter(lesson => lesson.status === "mastered").length;
+          const progress = lessons.length ? Math.round(mastered / lessons.length * 100) : 0;
+          const lessonRows = lessons.length ? lessons.map(lesson => {
+            const status = lesson.status || "not-started";
+            const statusLabel = status === "mastered" ? "Learned" : status === "in-progress" ? "In progress" : "To learn";
+            return '<div class="lesson-row"><div class="record-main"><span class="record-title">' + escapeHtml(lesson.title) + '</span>' +
+              '<span class="record-sub">Confidence: ' + escapeHtml(lesson.confidence || 1) + '/5</span></div>' +
+              '<span class="status-pill ' + (status === "mastered" ? "mastered" : status === "in-progress" ? "in-progress" : "") + '">' + statusLabel + '</span>' +
+              '<button class="icon-button" type="button" data-action="edit-lesson" data-subject-id="' + escapeHtml(subject.id) + '" data-id="' + escapeHtml(lesson.id) + '" aria-label="Edit lesson">✎</button>' +
+              '<button class="icon-button" type="button" data-action="delete-lesson" data-subject-id="' + escapeHtml(subject.id) + '" data-id="' + escapeHtml(lesson.id) + '" aria-label="Delete lesson">×</button></div>';
+          }).join("") : '<div class="empty">Add your first lesson for this subject.</div>';
+          return '<div class="subject-block"><div class="subject-top"><div class="record-main"><span class="record-title">' + escapeHtml(subject.name) + '</span>' +
+            '<span class="record-sub">' + mastered + ' of ' + lessons.length + ' lessons learned</span></div>' +
+            '<button class="button button-quiet button-small" type="button" data-action="add-lesson" data-subject-id="' + escapeHtml(subject.id) + '">＋ Add lesson</button>' +
+            '<button class="icon-button" type="button" data-action="edit-subject" data-id="' + escapeHtml(subject.id) + '" aria-label="Edit subject">✎</button>' +
+            '<button class="icon-button" type="button" data-action="delete-subject" data-id="' + escapeHtml(subject.id) + '" aria-label="Delete subject">×</button></div>' +
+            '<div class="subject-progress"><div class="progress-track"><div class="progress-fill" style="width:' + progress + '%"></div></div><span class="progress-label">' + progress + '%</span></div>' +
+            '<div class="lesson-list">' + lessonRows + '</div></div>';
+        }).join("") : '<div class="empty">Add your first subject, then break it into lessons to revise 📘</div>';
+      }
+
+      function renderExams() {
+        const exams = state.exams.slice().sort((a, b) => b.date.localeCompare(a.date));
+        $("#examsList").innerHTML = exams.length ? exams.map(exam => {
+          const score = Number(exam.score) || 0;
+          const maxScore = Number(exam.maxScore) || 1;
+          const percentage = Math.round(score / maxScore * 100);
+          return '<div class="note-row"><span class="stat-icon">🧾</span><div class="record-main">' +
+            '<span class="record-title">' + escapeHtml(exam.title) + '</span>' +
+            '<span class="record-sub">' + escapeHtml(exam.subject) + ' · ' + escapeHtml(exam.kind) + ' · ' + escapeHtml(formatDate(exam.date, { day: "numeric", month: "short", year: "numeric" })) + '</span>' +
+            '<div class="progress-track"><div class="progress-fill" style="width:' + Math.max(0, Math.min(100, percentage)) + '%"></div></div>' +
+            (exam.mistakes ? '<div class="note-preview">Review: ' + escapeHtml(exam.mistakes) + '</div>' : '') + '</div>' +
+            '<span class="exam-score">' + escapeHtml(score) + '/' + escapeHtml(maxScore) + ' · ' + percentage + '%</span>' +
+            '<button class="icon-button" type="button" data-action="edit-exam" data-id="' + escapeHtml(exam.id) + '" aria-label="Edit result">✎</button>' +
+            '<button class="icon-button" type="button" data-action="delete-exam" data-id="' + escapeHtml(exam.id) + '" aria-label="Delete result">×</button></div>';
+        }).join("") : '<div class="empty">Save a mock-exam or past-paper result to track your progress 🧾</div>';
+      }
+
+      function renderReviews() {
+        const active = state.reviews.filter(review =>
+          !review.completed && state.subjects.some(subject =>
+            subject.id === review.subjectId && subject.lessons.some(lesson => lesson.id === review.lessonId)
+          )
+        ).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+        $("#reviewsList").innerHTML = active.length ? active.map(review => {
+          const subject = state.subjects.find(item => item.id === review.subjectId);
+          const lesson = subject.lessons.find(item => item.id === review.lessonId);
+          const due = review.dueDate <= today;
+          const dueLabel = review.dueDate === today ? "Due today" : review.dueDate < today
+            ? "Overdue · " + daysBetween(review.dueDate, today) + "d"
+            : "Due " + formatDate(review.dueDate, { day: "numeric", month: "short" });
+          return '<div class="session-row"><span class="stat-icon">🔁</span><div class="record-main">' +
+            '<span class="record-title">' + escapeHtml(lesson.title) + '</span>' +
+            '<span class="record-sub">' + escapeHtml(subject.name) + ' · Review ' + (Number(review.stage) + 1) + '/5 · ' + dueLabel + '</span></div>' +
+            (due ? '<button class="button button-quiet button-small" type="button" data-action="complete-review" data-id="' + escapeHtml(review.id) + '">Mark reviewed</button>' : '') +
+            '</div>';
+        }).join("") : '<div class="empty">No reviews scheduled. Mark a lesson as learned to start a review cycle 🔁</div>';
+      }
+
       function renderSessions() {
         const sessions = state.sessions.filter(session => session.date === state.selectedDate).sort((a, b) => b.createdAt - a.createdAt);
         $("#sessionsList").innerHTML = sessions.length ? sessions.map(session =>
@@ -633,6 +794,35 @@
         $("#statTasks").innerHTML = tasks.filter(task => task.done).length + ' <small>/ ' + tasks.length + '</small>';
         $("#statHours").textContent = formatStudyTime(studyMinutes);
         $("#statHabits").innerHTML = habitsToday + ' <small>/ ' + state.habits.length + '</small>';
+      }
+
+      function renderWeeklyStats() {
+        const current = new Date();
+        const mondayOffset = (current.getDay() + 6) % 7;
+        const monday = new Date(current.getFullYear(), current.getMonth(), current.getDate() - mondayOffset);
+        const days = Array.from({ length: 7 }, (_, index) => {
+          const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index);
+          const key = toDateKey(date);
+          const minutes = state.sessions.filter(session => session.date === key).reduce((sum, session) => sum + getSessionMinutes(session), 0);
+          return { date, key, minutes };
+        });
+        const end = days[6].date;
+        const totalMinutes = days.reduce((sum, day) => sum + day.minutes, 0);
+        const weekStart = toDateKey(monday);
+        const weekEnd = toDateKey(end);
+        const tasks = state.tasks.filter(task => task.date >= weekStart && task.date <= weekEnd);
+        const percent = Math.round(totalMinutes / (state.studyGoalHours * 60 * 7) * 1000) / 10;
+        $("#weekRange").textContent = formatDate(weekStart, { day: "numeric", month: "short" }) + " – " + formatDate(weekEnd, { day: "numeric", month: "short", year: "numeric" });
+        $("#weekStudyTime").textContent = formatStudyTime(totalMinutes);
+        $("#weekTasksDone").textContent = tasks.filter(task => task.done).length + " / " + tasks.length;
+        $("#weekGoalProgress").textContent = percent + "%";
+        $("#weekChart").innerHTML = days.map(day => {
+          const dayPercent = Math.min(100, day.minutes / (state.studyGoalHours * 60) * 100);
+          return '<div class="week-day"><span class="week-day-label">' + escapeHtml(new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(day.date)) + '</span>' +
+            '<div class="week-track" role="progressbar" aria-valuemin="0" aria-valuemax="' + state.studyGoalHours * 60 + '" aria-valuenow="' + day.minutes + '" aria-label="' + escapeHtml(formatDate(day.key)) + '">' +
+            '<div class="week-fill" style="width:' + dayPercent + '%"></div></div>' +
+            '<span class="week-day-time">' + escapeHtml(formatCompactStudyTime(day.minutes)) + '</span></div>';
+        }).join("");
       }
 
       function getFocusMinutes() {
@@ -768,6 +958,185 @@
           });
       }
 
+      function addOrEditSubject(subject) {
+        const current = subject || {};
+        openModal(subject ? "Edit subject" : "New subject", '<div class="form-grid">' +
+          field("Subject name", "name", current.name, "text", 'maxlength="80" required placeholder="e.g. Mathematics"') +
+          '</div>', subject ? "Save changes" : "Add subject", form => {
+            const name = form.get("name").trim();
+            if (subject) subject.name = name;
+            else state.subjects.push({ id: id(), name: name, lessons: [] });
+            saveState(); render(); showToast(subject ? "Subject updated 📘" : "Subject added 📘");
+          });
+      }
+
+      function addOrEditLesson(subjectId, lesson) {
+        const subject = state.subjects.find(item => item.id === subjectId);
+        if (!subject) return;
+        const isNew = !lesson;
+        const current = lesson || {};
+        const currentStatus = current.status || "not-started";
+        const statusOptions = [
+          ["not-started", "To learn"],
+          ["in-progress", "In progress"],
+          ["mastered", "Learned"]
+        ].map(([value, label]) => '<option value="' + value + '"' + (currentStatus === value ? " selected" : "") + '>' + label + '</option>').join("");
+        const fields = '<div class="form-grid">' +
+          field("Lesson or chapter", "title", current.title, "text", 'maxlength="120" required placeholder="e.g. Derivatives"') +
+          '<label class="field">Status<select name="status">' + statusOptions + '</select></label>' +
+          field("How confident are you? (1–5)", "confidence", current.confidence || 3, "number", 'min="1" max="5" step="1" required') +
+          '</div>';
+        openModal(lesson ? "Edit lesson" : "New lesson · " + subject.name, fields, lesson ? "Save changes" : "Add lesson", form => {
+          const previousStatus = lesson ? lesson.status : "not-started";
+          const values = {
+            title: form.get("title").trim(),
+            status: form.get("status"),
+            confidence: Math.max(1, Math.min(5, Number(form.get("confidence")) || 3))
+          };
+          if (lesson) Object.assign(lesson, values);
+          else {
+            lesson = Object.assign({ id: id() }, values);
+            subject.lessons.push(lesson);
+          }
+          if (values.status === "mastered" && previousStatus !== "mastered") {
+            scheduleLessonReview(subject.id, lesson.id);
+          } else if (values.status !== "mastered") {
+            state.reviews = state.reviews.filter(review => review.lessonId !== lesson.id || review.completed);
+          }
+          saveState(); render(); showToast(isNew ? "Lesson added 📘" : "Lesson updated 📘");
+        });
+      }
+
+      function scheduleLessonReview(subjectId, lessonId) {
+        const alreadyScheduled = state.reviews.some(review => review.lessonId === lessonId && !review.completed);
+        if (!alreadyScheduled) {
+          state.reviews.push({ id: id(), subjectId: subjectId, lessonId: lessonId, dueDate: addDays(today, 1), stage: 0, completed: false });
+        }
+      }
+
+      function completeReview(reviewId) {
+        const review = state.reviews.find(item => item.id === reviewId && !item.completed);
+        if (!review) return;
+        const intervals = [3, 7, 14, 30, 30];
+        const stage = Math.max(0, Math.min(4, Number(review.stage) || 0));
+        review.completed = true;
+        const nextStage = Math.min(stage + 1, intervals.length - 1);
+        state.reviews.push({
+          id: id(), subjectId: review.subjectId, lessonId: review.lessonId,
+          dueDate: addDays(today, intervals[stage]), stage: nextStage, completed: false
+        });
+        saveState(); render(); showToast("Review logged · next review scheduled 🔁");
+      }
+
+      function addOrEditExam(exam) {
+        const current = exam || {};
+        const kinds = ["Mock exam", "Past national paper"];
+        const kindOptions = kinds.map(kind => '<option value="' + kind + '"' + ((current.kind || kinds[0]) === kind ? " selected" : "") + '>' + kind + '</option>').join("");
+        const fields = '<div class="form-grid">' +
+          field("Exam or paper name", "title", current.title, "text", 'maxlength="100" required placeholder="e.g. 2025 National Exam"') +
+          field("Subject", "subject", current.subject, "text", 'maxlength="80" required placeholder="e.g. Physics"') +
+          '<label class="field">Type<select name="kind">' + kindOptions + '</select></label>' +
+          field("Date", "date", current.date || state.selectedDate, "date", "required") +
+          field("Your score", "score", current.score, "number", 'min="0" step="0.5" required') +
+          field("Maximum score", "maxScore", current.maxScore || 20, "number", 'min="1" step="0.5" required') +
+          field("Mistakes or topics to review", "mistakes", current.mistakes, "textarea", 'maxlength="1000" placeholder="What should you work on next?"') +
+          '</div>';
+        openModal(exam ? "Edit exam result" : "Add exam result", fields, exam ? "Save changes" : "Save result", form => {
+          const maxScore = Math.max(1, Number(form.get("maxScore")) || 20);
+          const values = {
+            title: form.get("title").trim(), subject: form.get("subject").trim(),
+            kind: form.get("kind"), date: form.get("date"),
+            score: Math.max(0, Math.min(maxScore, Number(form.get("score")) || 0)),
+            maxScore: maxScore, mistakes: form.get("mistakes").trim()
+          };
+          if (exam) Object.assign(exam, values);
+          else state.exams.push(Object.assign({ id: id() }, values));
+          saveState(); render(); showToast(exam ? "Exam result updated 🧾" : "Exam result saved 🧾");
+        });
+      }
+
+      function exportBackup() {
+        const backup = {
+          format: "stepwise-planner-backup",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          goals: state.goals, tasks: state.tasks, habits: state.habits,
+          sessions: state.sessions, notes: state.notes, subjects: state.subjects,
+          exams: state.exams, reviews: state.reviews,
+          studyGoalHours: state.studyGoalHours, examDate: state.examDate
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "stepwise-backup-" + today + ".json";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Backup downloaded 💾");
+      }
+
+      function normalizeBackup(data) {
+        const requiredArrays = ["goals", "tasks", "habits", "sessions", "notes"];
+        if (!data || typeof data !== "object" || !requiredArrays.every(key => Array.isArray(data[key]))) return null;
+        if (!data.goals.every(goal => goal && typeof goal.id === "string" && typeof goal.title === "string") ||
+          !data.tasks.every(task => task && typeof task.id === "string" && typeof task.title === "string" && isValidDateKey(task.date)) ||
+          !data.habits.every(habit => habit && typeof habit.id === "string" && typeof habit.name === "string") ||
+          !data.sessions.every(session => session && typeof session.id === "string" && typeof session.subject === "string" &&
+            isValidDateKey(session.date) && Number.isFinite(Number(session.hours)) && Number(session.hours) >= 0) ||
+          !data.notes.every(note => note && typeof note.id === "string" && typeof note.title === "string" &&
+            typeof note.body === "string" && isValidDateKey(note.date))) return null;
+        for (const key of ["subjects", "exams", "reviews"]) {
+          if (data[key] !== undefined && !Array.isArray(data[key])) return null;
+        }
+        const subjects = Array.isArray(data.subjects) ? data.subjects : [];
+        if (!subjects.every(subject => subject && typeof subject.id === "string" && typeof subject.name === "string" &&
+          (subject.lessons === undefined || Array.isArray(subject.lessons)) &&
+          (subject.lessons || []).every(lesson => lesson && typeof lesson.id === "string" && typeof lesson.title === "string"))) return null;
+        const exams = Array.isArray(data.exams) ? data.exams : [];
+        if (!exams.every(exam => exam && typeof exam.id === "string" && typeof exam.title === "string" &&
+          typeof exam.subject === "string" && isValidDateKey(exam.date) && Number.isFinite(Number(exam.score)) &&
+          Number.isFinite(Number(exam.maxScore)) && Number(exam.maxScore) > 0)) return null;
+        const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+        if (!reviews.every(review => review && typeof review.id === "string" && typeof review.subjectId === "string" &&
+          typeof review.lessonId === "string" && isValidDateKey(review.dueDate) &&
+          Number.isInteger(Number(review.stage) || 0) && Number(review.stage || 0) >= 0 && Number(review.stage || 0) <= 4 &&
+          (review.completed === undefined || typeof review.completed === "boolean"))) return null;
+        return {
+          goals: data.goals, tasks: data.tasks, habits: data.habits, sessions: data.sessions,
+          notes: data.notes, subjects: subjects.map(subject => Object.assign({}, subject, { lessons: subject.lessons || [] })),
+          exams: exams, reviews: reviews.map(review => Object.assign({}, review, { stage: Number(review.stage) || 0, completed: Boolean(review.completed) })),
+          studyGoalHours: Math.max(1, Math.min(24, Number(data.studyGoalHours) || 6)),
+          examDate: isValidDateKey(data.examDate) ? data.examDate : nextJuneFirst()
+        };
+      }
+
+      function importBackup(file) {
+        const reader = new FileReader();
+        reader.onload = function () {
+          let parsed;
+          try {
+            parsed = JSON.parse(String(reader.result || ""));
+          } catch (error) {
+            showToast("That file is not valid JSON");
+            return;
+          }
+          const backup = normalizeBackup(parsed);
+          if (!backup) {
+            showToast("This file is not a valid Stepwise backup");
+            return;
+          }
+          if (!window.confirm("Importing this backup replaces your current planner data. Continue?")) return;
+          Object.assign(state, backup);
+          saveState();
+          render();
+          showToast("Backup restored successfully 💾");
+        };
+        reader.onerror = function () {
+          showToast("Could not read the backup file");
+        };
+        reader.readAsText(file);
+      }
+
       function addOrEditSession(session) {
         const current = session || {};
         const currentHours = session ? Number((getSessionMinutes(session) / 60).toFixed(2)) : current.hours;
@@ -832,18 +1201,44 @@
         }
         else if (action === "add-goal") addOrEditGoal();
         else if (action === "add-habit") addOrEditHabit();
+        else if (action === "add-subject") addOrEditSubject();
+        else if (action === "add-lesson") addOrEditLesson(control.dataset.subjectId);
+        else if (action === "add-exam") addOrEditExam();
         else if (action === "add-session") addOrEditSession();
         else if (action === "add-note") addOrEditNote();
         else if (action === "edit-task") addOrEditTask(state.tasks.find(item => item.id === recordId));
         else if (action === "edit-goal") addOrEditGoal(state.goals.find(item => item.id === recordId));
         else if (action === "edit-habit") addOrEditHabit(state.habits.find(item => item.id === recordId));
+        else if (action === "edit-subject") addOrEditSubject(state.subjects.find(item => item.id === recordId));
+        else if (action === "edit-lesson") {
+          const subject = state.subjects.find(item => item.id === control.dataset.subjectId);
+          if (subject) addOrEditLesson(subject.id, subject.lessons.find(item => item.id === recordId));
+        }
+        else if (action === "edit-exam") addOrEditExam(state.exams.find(item => item.id === recordId));
         else if (action === "edit-session") addOrEditSession(state.sessions.find(item => item.id === recordId));
         else if (action === "edit-note") addOrEditNote(state.notes.find(item => item.id === recordId));
         else if (action === "delete-task") deleteRecord(state.tasks, recordId, "Task");
         else if (action === "delete-goal") deleteRecord(state.goals, recordId, "Goal");
         else if (action === "delete-habit") deleteRecord(state.habits, recordId, "Habit");
+        else if (action === "delete-subject") {
+          state.subjects = state.subjects.filter(subject => subject.id !== recordId);
+          state.reviews = state.reviews.filter(review => review.subjectId !== recordId);
+          saveState(); render(); showToast("Subject and its reviews deleted");
+        }
+        else if (action === "delete-lesson") {
+          const subject = state.subjects.find(item => item.id === control.dataset.subjectId);
+          if (subject) {
+            subject.lessons = subject.lessons.filter(lesson => lesson.id !== recordId);
+            state.reviews = state.reviews.filter(review => review.lessonId !== recordId);
+            saveState(); render(); showToast("Lesson and its reviews deleted");
+          }
+        }
+        else if (action === "delete-exam") deleteRecord(state.exams, recordId, "Exam result");
         else if (action === "delete-session") deleteRecord(state.sessions, recordId, "Session");
         else if (action === "delete-note") deleteRecord(state.notes, recordId, "Note");
+        else if (action === "complete-review") completeReview(recordId);
+        else if (action === "export-data") exportBackup();
+        else if (action === "import-data") $("#importFile").click();
         else if (action === "toggle-task") {
           const task = state.tasks.find(item => item.id === recordId);
           if (task) task.done = control.checked;
@@ -893,7 +1288,12 @@
         this.value = state.studyGoalHours;
         saveState();
         renderStudyProgress();
+        renderWeeklyStats();
         showToast("Daily study goal updated");
+      });
+      $("#importFile").addEventListener("change", function () {
+        if (this.files && this.files[0]) importBackup(this.files[0]);
+        this.value = "";
       });
       document.addEventListener("keydown", event => {
         if (event.key === "Escape") closeModal();
