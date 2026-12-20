@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171216">
+  <title>Stepwise — Bac Planner</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #21191e;
+      --muted: #81747b;
+      --paper: #fffafc;
+      --white: #fff;
+      --line: #f0e5eb;
+      --pink: #f8dce8;
+      --pink-strong: #efb4cc;
+      --red: #d83f57;
+      --red-dark: #b92b43;
+      --blush: #fff0f4;
+      --green: #2f8062;
+      --shadow: 0 18px 50px rgba(49, 25, 38, .08);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 90% 0%, rgba(248, 220, 232, .62), transparent 34rem),
+        #fffafc;
+      min-height: 100vh;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 1440px; margin: auto; padding: 28px clamp(16px, 4vw, 56px) 56px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 46px; height: 46px; display: grid; place-items: center; color: white;
+      background: var(--ink); border-radius: 16px; font-size: 22px; font-weight: 900;
+      box-shadow: 0 8px 18px rgba(33, 25, 30, .18);
+    }
+    .brand-name { font-size: 21px; font-weight: 900; letter-spacing: -.5px; }
+    .brand-caption { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .today-pill { background: white; border: 1px solid var(--line); border-radius: 999px; padding: 10px 15px; color: var(--muted); font-size: 13px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 0; border-radius: 13px; padding: 11px 15px; font-weight: 750;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button-primary { background: var(--red); color: white; box-shadow: 0 8px 18px rgba(216, 63, 87, .2); }
+    .button-primary:hover { background: var(--red-dark); }
+    .button-dark { color: white; background: var(--ink); }
+    .button-quiet { color: var(--ink); background: var(--blush); }
+    .button-small { padding: 8px 11px; border-radius: 10px; font-size: 12px; }
+    .icon-button { border: 0; background: transparent; color: var(--muted); font-size: 19px; padding: 5px 8px; border-radius: 9px; }
+    .icon-button:hover { color: var(--red); background: var(--blush); }
+
+    .hero {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .7fr); gap: 20px; margin-bottom: 20px;
+    }
+    .welcome {
+      position: relative; overflow: hidden; min-height: 220px; padding: clamp(24px, 4vw, 42px);
+      color: white; border-radius: 25px; background: linear-gradient(120deg, #21191e, #39252f 70%, #5d3042);
+      box-shadow: var(--shadow);
+    }
+    .welcome:after {
+      content: "S"; position: absolute; left: 3%; bottom: -120px; color: rgba(255,255,255,.045);
+      font-size: 330px; line-height: 1; font-weight: 900; pointer-events: none;
+    }
+    .eyebrow { color: var(--pink-strong); font-size: 13px; font-weight: 800; letter-spacing: .3px; }
+    .welcome h1 { margin: 12px 0 8px; font-size: clamp(25px, 3.2vw, 39px); line-height: 1.3; }
+    .welcome p { max-width: 570px; margin: 0; color: #e9dfe4; line-height: 1.8; }
+    .welcome .button { margin-top: 22px; position: relative; z-index: 1; }
+    .countdown {
+      display: flex; flex-direction: column; justify-content: space-between; padding: 24px;
+      border: 1px solid #f1d8e2; border-radius: 25px; background: linear-gradient(145deg, #fff, #fff0f5);
+      box-shadow: var(--shadow);
+    }
+    .countdown-top { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+    .countdown-title { color: var(--muted); font-size: 13px; font-weight: 700; }
+    .countdown-badge { display: grid; place-items: center; width: 40px; height: 40px; color: var(--red); background: white; border-radius: 13px; font-size: 19px; }
+    .countdown-value { font-size: clamp(48px, 6vw, 68px); font-weight: 900; letter-spacing: -3px; line-height: 1; margin: 12px 0 5px; }
+    .countdown-value span { font-size: 16px; letter-spacing: 0; font-weight: 700; color: var(--muted); }
+    .countdown-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; }
+    .date-control { width: 135px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; color: var(--ink); background: white; direction: ltr; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; margin: 20px 0; }
+    .stat-card { display: flex; align-items: center; gap: 13px; padding: 17px; background: white; border: 1px solid var(--line); border-radius: 18px; }
+    .stat-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 14px; background: var(--blush); font-size: 18px; }
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .stat-value { margin-top: 4px; font-weight: 900; font-size: 21px; }
+    .stat-value small { color: var(--muted); font-size: 12px; font-weight: 650; }
+
+    .month-bar { display: flex; justify-content: space-between; align-items: center; margin: 28px 0 13px; }
+    .month-title-wrap { display: flex; align-items: center; gap: 11px; }
+    .month-title-wrap h2 { margin: 0; font-size: 21px; }
+    .month-controls { display: flex; gap: 5px; }
+    .month-controls .icon-button { border: 1px solid var(--line); background: white; }
+    .month-caption { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .month-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); gap: 18px; }
+    .card { border: 1px solid var(--line); border-radius: 20px; background: white; box-shadow: 0 8px 25px rgba(49, 25, 38, .035); }
+    .calendar-card { padding: 18px; }
+    .calendar-head, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+    .calendar-head { margin-bottom: 8px; }
+    .weekday { text-align: center; color: var(--muted); font-size: 11px; padding: 7px 0; font-weight: 750; }
+    .day {
+      min-height: 76px; padding: 9px; border: 1px solid transparent; border-radius: 13px; background: #fffafd;
+      text-align: left; color: var(--ink); transition: .15s ease;
+    }
+    .day:hover { border-color: var(--pink-strong); background: var(--blush); }
+    .day.outside { color: #c5b9bf; background: #fff; }
+    .day.today .day-number { color: var(--red); font-weight: 900; }
+    .day.selected { border-color: var(--red); background: #fff1f4; box-shadow: inset 0 0 0 1px var(--red); }
+    .day-number { display: block; font-size: 13px; font-weight: 750; }
+    .day-meta { display: block; margin-top: 9px; color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .day-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--red); margin-left: 4px; }
+    .calendar-legend { display: flex; gap: 15px; color: var(--muted); font-size: 11px; margin-top: 13px; }
+    .selected-day-panel { padding: 21px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+    .panel-heading h3 { margin: 0; font-size: 17px; }
+    .panel-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .day-summary { display: flex; align-items: center; gap: 13px; padding: 16px; margin-bottom: 14px; border-radius: 15px; background: linear-gradient(120deg, #fff0f4, #fff8fb); }
+    .day-summary-icon { font-size: 23px; }
+    .day-summary strong { display: block; font-size: 21px; }
+    .day-summary small { color: var(--muted); }
+    .inline-add { display: flex; gap: 8px; margin: 10px 0 14px; }
+    .inline-add input { min-width: 0; flex: 1; }
+    input, textarea, select { border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink); padding: 10px 12px; outline: none; }
+    input:focus, textarea:focus, select:focus { border-color: var(--pink-strong); box-shadow: 0 0 0 3px rgba(239, 180, 204, .2); }
+    .input-small { width: 100px; }
+    .task-list, .record-list { display: grid; gap: 8px; }
+    .task-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f5edf1; }
+    .task-check { width: 19px; height: 19px; accent-color: var(--red); flex: 0 0 auto; }
+    .task-copy { min-width: 0; flex: 1; }
+    .task-title { display: block; font-size: 13px; font-weight: 750; overflow-wrap: anywhere; }
+    .task-row.done .task-title { text-decoration: line-through; color: #a89ca2; }
+    .task-sub { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .empty { color: #a89ca2; font-size: 12px; text-align: center; padding: 18px 8px; }
+    .section-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+    .section-card { padding: 20px; min-width: 0; }
+    .section-card.wide { grid-column: 1 / -1; }
+    .goal-row, .habit-row, .note-row, .session-row {
+      display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f5edf1;
+    }
+    .goal-row:last-child, .habit-row:last-child, .note-row:last-child, .session-row:last-child { border-bottom: 0; }
+    .record-main { min-width: 0; flex: 1; }
+    .record-title { display: block; font-size: 13px; font-weight: 800; overflow-wrap: anywhere; }
+    .record-sub { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .progress-track { height: 7px; margin-top: 9px; overflow: hidden; border-radius: 99px; background: #f7edf1; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--red), #ee91b4); border-radius: inherit; }
+    .progress-label { min-width: 42px; text-align: right; color: var(--red-dark); font-size: 12px; font-weight: 850; }
+    .yes-no { display: flex; gap: 5px; }
+    .yn-button { border: 1px solid var(--line); background: white; color: var(--muted); padding: 7px 10px; border-radius: 9px; font-size: 11px; font-weight: 750; }
+    .yn-button.active { color: white; background: var(--green); border-color: var(--green); }
+    .yn-button.no-active { color: white; background: #9c7785; border-color: #9c7785; }
+    .habit-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .note-preview { color: var(--muted); font-size: 12px; margin-top: 6px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .section-actions { display: flex; align-items: center; gap: 7px; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 9px; }
+    .section-head h3 { margin: 0; font-size: 17px; }
+    .section-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .section-head .button { flex: 0 0 auto; }
+    .focus-card { position: relative; overflow: hidden; color: white; background: linear-gradient(135deg, #c83951, #9d2741); border: 0; }
+    .focus-card:after { content: ""; position: absolute; width: 180px; height: 180px; left: -70px; bottom: -100px; border: 1px solid rgba(255,255,255,.16); border-radius: 50%; box-shadow: 0 0 0 22px rgba(255,255,255,.04), 0 0 0 45px rgba(255,255,255,.035); }
+    .focus-card .section-head p { color: #f6dce3; }
+    .focus-card .section-head h3 { color: white; }
+    .focus-mode { color: #ffe4ec; font-size: 12px; font-weight: 750; }
+    .timer { text-align: center; font-size: clamp(56px, 7vw, 76px); line-height: 1; font-weight: 900; letter-spacing: -4px; margin: 24px 0 20px; font-variant-numeric: tabular-nums; }
+    .timer-settings { display: flex; justify-content: center; align-items: center; gap: 10px; color: #ffe4ec; font-size: 12px; }
+    .timer-settings input { width: 64px; padding: 7px; text-align: center; direction: ltr; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: white; }
+    .timer-settings input:focus { border-color: white; }
+    .timer-actions { display: flex; justify-content: center; gap: 9px; margin-top: 18px; position: relative; z-index: 1; }
+    .timer-actions .button-primary { color: var(--red-dark); background: white; box-shadow: none; }
+    .timer-actions .button-quiet { color: white; background: rgba(255,255,255,.16); }
+    .focus-subject { width: min(250px, 100%); display: block; margin: 15px auto 0; text-align: center; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: white; }
+    .focus-subject::placeholder { color: #f6dce3; }
+    .focus-subject:focus { border-color: white; }
+    .session-hours { color: var(--red-dark); background: var(--blush); padding: 6px 9px; border-radius: 9px; font-size: 11px; font-weight: 800; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; }
+    .field { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .field.full { grid-column: 1/-1; }
+    .field textarea { min-height: 110px; resize: vertical; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(26, 17, 22, .45); backdrop-filter: blur(5px); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(510px, 100%); max-height: 90vh; overflow-y: auto; padding: 23px; border-radius: 21px; background: white; box-shadow: 0 28px 90px rgba(0,0,0,.2); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal-head h3 { margin: 0; font-size: 19px; }
+    .modal-actions { display: flex; justify-content: flex-start; gap: 8px; margin-top: 18px; }
+    .toast { position: fixed; bottom: 20px; left: 50%; z-index: 30; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; padding: 11px 16px; color: white; background: var(--ink); border-radius: 12px; box-shadow: var(--shadow); transition: .2s ease; font-size: 13px; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: 11px; }
+
+    @media (max-width: 960px) {
+      .hero { grid-template-columns: 1fr 1fr; }
+      .month-layout { grid-template-columns: 1fr; }
+      .selected-day-panel { min-height: auto; }
+    }
+    @media (max-width: 680px) {
+      .shell { padding: 18px 13px 36px; }
+      .topbar { align-items: flex-start; }
+      .top-actions { flex-direction: column-reverse; align-items: flex-end; gap: 6px; }
+      .today-pill { padding: 7px 10px; font-size: 11px; }
+      .top-actions .button { padding: 8px 10px; font-size: 12px; }
+      .hero { grid-template-columns: 1fr; }
+      .welcome { min-height: 200px; }
+      .countdown { min-height: 205px; }
+      .stats { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+      .stat-card { padding: 12px; gap: 9px; }
+      .stat-icon { width: 36px; height: 36px; flex-basis: 36px; }
+      .stat-value { font-size: 18px; }
+      .month-bar { align-items: flex-start; }
+      .calendar-card { padding: 10px; }
+      .calendar-head, .calendar-grid { gap: 3px; }
+      .day { min-height: 58px; padding: 6px 4px; border-radius: 9px; }
+      .day-meta { font-size: 8px; margin-top: 7px; }
+      .weekday { font-size: 9px; }
+      .section-grid { grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+      .section-card.wide { grid-column: auto; }
+      .section-card { padding: 16px; }
+      .inline-add { flex-wrap: wrap; }
+      .inline-add input { flex-basis: 100%; }
+      .inline-add .input-small { flex-basis: 90px; }
+      .calendar-legend { gap: 8px; flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *:before, *:after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+          <div><span class="brand-name">Stepwise</span><span class="brand-caption">Your Bac planner, your way</span></div>
+      </div>
+      <div class="top-actions">
+        <span class="today-pill" id="todayLabel"></span>
+        <button class="button button-primary" type="button" data-action="add-task">＋ New task</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="welcome">
+        <span class="eyebrow">SECOND-YEAR BAC · ONE DAY CLOSER</span>
+        <h1>One step at a time, you’ve got this ✨</h1>
+        <p>Organize your revision, track your progress, and focus on one thing at a time. Take a short break, breathe, and keep going.</p>
+        <button class="button button-primary" type="button" data-action="scroll-study">⏱️ Start a study session</button>
+      </div>
+      <div class="countdown">
+        <div class="countdown-top">
+          <div>
+            <div class="countdown-title">Countdown to the national exam</div>
+            <div class="countdown-value" id="countdownValue">— <span>days</span></div>
+          </div>
+          <span class="countdown-badge">♡</span>
+        </div>
+        <div class="countdown-foot">
+          <span id="examCaption">National exam date</span>
+          <input class="date-control" id="examDate" type="date" aria-label="National exam date">
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Monthly summary">
+      <article class="stat-card"><span class="stat-icon">🎯</span><div><div class="stat-label">Monthly goals</div><div class="stat-value" id="statGoals">0 <small>goals</small></div></div></article>
+      <article class="stat-card"><span class="stat-icon">☑️</span><div><div class="stat-label">Tasks completed</div><div class="stat-value" id="statTasks">0 <small>/ 0</small></div></div></article>
+      <article class="stat-card"><span class="stat-icon">📚</span><div><div class="stat-label">Study hours this month</div><div class="stat-value" id="statHours">0 <small>hrs</small></div></div></article>
+      <article class="stat-card"><span class="stat-icon">🌱</span><div><div class="stat-label">Habits today</div><div class="stat-value" id="statHabits">0 <small>/ 0</small></div></div></article>
+    </section>
+
+    <div class="month-bar">
+      <div class="month-title-wrap">
+        <div><h2 id="monthHeading"></h2><span class="month-caption">Plan, track, and celebrate every step</span></div>
+      </div>
+      <div class="month-controls">
+        <button class="icon-button" type="button" aria-label="Previous month" data-action="prev-month">‹</button>
+        <button class="icon-button" type="button" aria-label="Next month" data-action="next-month">›</button>
+      </div>
+    </div>
+
+    <section class="month-layout">
+      <div class="card calendar-card">
+        <div class="calendar-head" aria-hidden="true">
+          <span class="weekday">Mon</span><span class="weekday">Tue</span><span class="weekday">Wed</span>
+          <span class="weekday">Thu</span><span class="weekday">Fri</span><span class="weekday">Sat</span><span class="weekday">Sun</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div class="calendar-legend"><span><i class="day-dot"></i> Planned day</span><span>Select a day to see its details</span></div>
+      </div>
+      <aside class="card selected-day-panel">
+        <div class="panel-heading">
+          <div><h3 id="selectedDateHeading">Daily plan</h3><p>Focus on what matters. The rest can wait.</p></div>
+          <span class="countdown-badge">✍️</span>
+        </div>
+        <div class="day-summary">
+          <span class="day-summary-icon">📖</span>
+          <div><strong id="selectedHours">0 hrs</strong><small>studied on this day</small></div>
+        </div>
+        <div class="inline-add">
+          <input id="quickTaskInput" type="text" placeholder="Add a quick task..." maxlength="120" aria-label="New task">
+          <button class="button button-primary button-small" type="button" data-action="quick-add-task">Add task</button>
+        </div>
+        <div class="task-list" id="dayTaskList"></div>
+      </aside>
+    </section>
+
+    <section class="section-grid">
+      <article class="card section-card">
+        <div class="section-head">
+          <div><h3>🎯 Monthly goals</h3><p>Set a target and track your progress</p></div>
+          <button class="button button-quiet button-small" type="button" data-action="add-goal">＋ Add goal</button>
+        </div>
+        <div class="record-list" id="goalsList"></div>
+      </article>
+
+      <article class="card section-card">
+        <div class="section-head">
+          <div><h3>🌱 My habits</h3><p>Mark each habit yes or no for this day</p></div>
+          <button class="button button-quiet button-small" type="button" data-action="add-habit">＋ Add habit</button>
+        </div>
+        <div class="record-list" id="habitsList"></div>
+      </article>
+
+      <article class="card section-card" id="studyCard">
+        <div class="section-head">
+          <div><h3>📚 Study log</h3><p>Record the time and subject for each session</p></div>
+          <button class="button button-quiet button-small" type="button" data-action="add-session">＋ Add session</button>
+        </div>
+        <div class="day-summary">
+          <span class="day-summary-icon">⏳</span>
+          <div><strong id="studyDayTotal">0 hrs</strong><small>Total study time on the selected day</small></div>
+        </div>
+        <div class="record-list" id="sessionsList"></div>
+      </article>
+
+      <article class="card section-card focus-card" id="pomodoroCard">
+        <div class="section-head">
+          <div><h3>🍅 Pomodoro</h3><p>Focus for a session, then take a well-earned break</p></div>
+          <span class="focus-mode" id="timerMode">Focus time</span>
+        </div>
+        <div class="timer" id="timerDisplay">25:00</div>
+        <div class="timer-settings">
+          <label>Focus <input id="focusMinutes" type="number" min="1" max="180" value="25"></label>
+          <label>Break <input id="breakMinutes" type="number" min="1" max="60" value="5"></label>
+          <span>minutes</span>
+        </div>
+        <input class="focus-subject" id="focusSubject" type="text" maxlength="60" placeholder="Subject (e.g. Mathematics)">
+        <div class="timer-actions">
+          <button class="button button-primary" type="button" data-action="timer-toggle" id="timerToggle">Start focus</button>
+          <button class="button button-quiet" type="button" data-action="timer-reset">Reset</button>
+        </div>
+      </article>
+
+      <article class="card section-card wide">
+        <div class="section-head">
+          <div><h3>📝 Notes</h3><p>Ideas, reminders, or topics to review</p></div>
+          <button class="button button-quiet button-small" type="button" data-action="add-note">＋ New note</button>
+        </div>
+        <div class="record-list" id="notesList"></div>
+      </article>
+    </section>
+    <footer class="footer">Your data is saved in this browser on this device 🤍</footer>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="presentation">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-button" type="button" data-action="close-modal" aria-label="Close">×</button></div>
+      <div id="modalContent"></div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "khotwa-bac-planner-v1";
+      const $ = (selector) => document.querySelector(selector);
+      const today = toDateKey(new Date());
+      const saved = readState();
+      const state = {
+        goals: Array.isArray(saved.goals) ? saved.goals : [],
+        tasks: Array.isArray(saved.tasks) ? saved.tasks : [],
+        habits: Array.isArray(saved.habits) ? saved.habits : [],
+        sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
+        notes: Array.isArray(saved.notes) ? saved.notes : [],
+        examDate: saved.examDate || nextJuneFirst(),
+        selectedDate: today,
+        month: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+      };
+      let toastTimeout;
+      let timerInterval = null;
+      let timerMode = "focus";
+      let timerSeconds = getFocusMinutes() * 60;
+
+      function readState() {
+        try {
+          const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          return value && typeof value === "object" ? value : {};
+        } catch (error) {
+          return {};
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          goals: state.goals, tasks: state.tasks, habits: state.habits,
+          sessions: state.sessions, notes: state.notes, examDate: state.examDate
+        }));
+      }
+
+      function toDateKey(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return year + "-" + month + "-" + day;
+      }
+
+      function nextJuneFirst() {
+        const now = new Date();
+        const year = now.getMonth() >= 5 ? now.getFullYear() + 1 : now.getFullYear();
+        return year + "-06-01";
+      }
+
+      function escapeHtml(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+        });
+      }
+
+      function id() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      function isInMonth(dateKey, month) {
+        return dateKey && dateKey.slice(0, 7) === month.getFullYear() + "-" + String(month.getMonth() + 1).padStart(2, "0");
+      }
+
+      function formatDate(dateKey, options) {
+        const date = new Date(dateKey + "T12:00:00");
+        return new Intl.DateTimeFormat("en-GB", options || { weekday: "long", day: "numeric", month: "long" }).format(date);
+      }
+
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => toast.classList.remove("show"), 2400);
+      }
+
+      function render() {
+        $("#todayLabel").textContent = formatDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        $("#examDate").value = state.examDate;
+        renderCountdown();
+        renderCalendar();
+        renderDay();
+        renderGoals();
+        renderHabits();
+        renderSessions();
+        renderNotes();
+        renderStats();
+      }
+
+      function renderCountdown() {
+        const date = new Date(state.examDate + "T00:00:00");
+        const current = new Date();
+        current.setHours(0, 0, 0, 0);
+        const days = Math.ceil((date.getTime() - current.getTime()) / 86400000);
+        $("#countdownValue").innerHTML = days < 0
+          ? 'Past <span>Update the date if needed</span>'
+          : days === 0 ? 'Today! <span>You’ve got this 🤍</span>'
+          : escapeHtml(days) + ' <span>days</span>';
+        $("#examCaption").textContent = "Exam date: " + formatDate(state.examDate, { day: "numeric", month: "long", year: "numeric" });
+      }
+
+      function renderCalendar() {
+        const month = state.month;
+        $("#monthHeading").textContent = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(month);
+        const first = new Date(month.getFullYear(), month.getMonth(), 1);
+        const mondayOffset = (first.getDay() + 6) % 7;
+        const start = new Date(month.getFullYear(), month.getMonth(), 1 - mondayOffset);
+        const cells = [];
+        for (let i = 0; i < 42; i++) {
+          const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+          const key = toDateKey(date);
+          const dayTasks = state.tasks.filter(task => task.date === key);
+          const hours = state.sessions.filter(session => session.date === key).reduce((sum, session) => sum + Number(session.hours || 0), 0);
+          const outside = date.getMonth() !== month.getMonth();
+          cells.push(
+            '<button type="button" class="day' + (outside ? " outside" : "") + (key === today ? " today" : "") + (key === state.selectedDate ? " selected" : "") + '" data-date="' + key + '" aria-label="' + escapeHtml(formatDate(key)) + '">' +
+              '<span class="day-number">' + date.getDate() + '</span>' +
+              (dayTasks.length || hours ? '<span class="day-meta"><i class="day-dot"></i>' + (dayTasks.length ? dayTasks.length + ' tasks' : '') + (hours ? ' ' + hours.toFixed(1) + 'h' : '') + '</span>' : '') +
+            '</button>'
+          );
+        }
+        $("#calendarGrid").innerHTML = cells.join("");
+      }
+
+      function renderDay() {
+        const date = state.selectedDate;
+        const hours = state.sessions.filter(session => session.date === date).reduce((sum, session) => sum + Number(session.hours || 0), 0);
+        const tasks = state.tasks.filter(task => task.date === date).sort((a, b) => Number(a.done) - Number(b.done));
+        $("#selectedDateHeading").textContent = date === today ? "Today's plan" : formatDate(date);
+        $("#selectedHours").textContent = hours.toFixed(1).replace(/\.0$/, "") + " hrs";
+        $("#studyDayTotal").textContent = hours.toFixed(1).replace(/\.0$/, "") + " hrs";
+        $("#dayTaskList").innerHTML = tasks.length ? tasks.map(task =>
+          '<div class="task-row' + (task.done ? " done" : "") + '">' +
+            '<input class="task-check" type="checkbox" data-action="toggle-task" data-id="' + escapeHtml(task.id) + '" ' + (task.done ? "checked" : "") + ' aria-label="Mark task complete">' +
+            '<div class="task-copy"><span class="task-title">' + escapeHtml(task.title) + '</span>' +
+            (task.subject ? '<span class="task-sub">' + escapeHtml(task.subject) + '</span>' : '') + '</div>' +
+            '<button class="icon-button" type="button" data-action="edit-task" data-id="' + escapeHtml(task.id) + '" aria-label="Edit task">✎</button>' +
+            '<button class="icon-button" type="button" data-action="delete-task" data-id="' + escapeHtml(task.id) + '" aria-label="Delete task">×</button>' +
+          '</div>'
+        ).join("") : '<div class="empty">No tasks planned for this day. Add your first one ✨</div>';
+      }
+
+      function renderGoals() {
+        $("#goalsList").innerHTML = state.goals.length ? state.goals.map(goal => {
+          const progress = Math.max(0, Math.min(100, Number(goal.progress) || 0));
+          return '<div class="goal-row"><div class="record-main">' +
+            '<span class="record-title">' + escapeHtml(goal.title) + '</span>' +
+            (goal.target ? '<span class="record-sub">Target: ' + escapeHtml(goal.target) + '</span>' : '') +
+            '<div class="progress-track"><div class="progress-fill" style="width:' + progress + '%"></div></div>' +
+            '</div><span class="progress-label">' + progress + '%</span>' +
+            '<button class="icon-button" type="button" data-action="edit-goal" data-id="' + escapeHtml(goal.id) + '" aria-label="Edit goal">✎</button>' +
+            '<button class="icon-button" type="button" data-action="delete-goal" data-id="' + escapeHtml(goal.id) + '" aria-label="Delete goal">×</button></div>';
+        }).join("") : '<div class="empty">Your goals go here. Even a small goal can change your day 💗</div>';
+      }
+
+      function renderHabits() {
+        $("#habitsList").innerHTML = state.habits.length ? state.habits.map(habit => {
+          const logs = habit.logs || {};
+          const completedDays = Object.keys(logs).filter(key => logs[key] === true).length;
+          const value = logs[state.selectedDate];
+          return '<div class="habit-row"><div class="record-main"><span class="record-title">' + escapeHtml(habit.name) + '</span>' +
+            '<span class="record-sub">' + completedDays + ' days completed</span></div><div class="yes-no">' +
+            '<button class="yn-button' + (value === true ? " active" : "") + '" type="button" data-action="habit-yes" data-id="' + escapeHtml(habit.id) + '">Yes</button>' +
+            '<button class="yn-button' + (value === false ? " no-active" : "") + '" type="button" data-action="habit-no" data-id="' + escapeHtml(habit.id) + '">No</button></div>' +
+            '<button class="icon-button" type="button" data-action="edit-habit" data-id="' + escapeHtml(habit.id) + '" aria-label="Edit habit">✎</button>' +
+            '<button class="icon-button" type="button" data-action="delete-habit" data-id="' + escapeHtml(habit.id) + '" aria-label="Delete habit">×</button></div>';
+        }).join("") : '<div class="empty">Add a good habit, like reviewing formulas or getting to bed early 🌱</div>';
+      }
+
+      function renderSessions() {
+        const sessions = state.sessions.filter(session => session.date === state.selectedDate).sort((a, b) => b.createdAt - a.createdAt);
+        $("#sessionsList").innerHTML = sessions.length ? sessions.map(session =>
+          '<div class="session-row"><span class="stat-icon">📘</span><div class="record-main"><span class="record-title">' + escapeHtml(session.subject) + '</span>' +
+          '<span class="record-sub">Study session · ' + escapeHtml(session.hours) + ' hours</span></div>' +
+          '<span class="session-hours">' + escapeHtml(session.hours) + ' h</span>' +
+          '<button class="icon-button" type="button" data-action="edit-session" data-id="' + escapeHtml(session.id) + '" aria-label="Edit session">✎</button>' +
+          '<button class="icon-button" type="button" data-action="delete-session" data-id="' + escapeHtml(session.id) + '" aria-label="Delete session">×</button></div>'
+        ).join("") : '<div class="empty">Log your first study session, even if it was only half an hour 💪</div>';
+      }
+
+      function renderNotes() {
+        const notes = state.notes.filter(note => isInMonth(note.date, state.month)).sort((a, b) => b.updatedAt - a.updatedAt);
+        $("#notesList").innerHTML = notes.length ? notes.map(note =>
+          '<div class="note-row"><span class="stat-icon">📝</span><div class="record-main"><span class="record-title">' + escapeHtml(note.title) + '</span>' +
+          '<span class="record-sub">' + escapeHtml(formatDate(note.date, { day: "numeric", month: "long" })) + '</span>' +
+          '<div class="note-preview">' + escapeHtml(note.body) + '</div></div>' +
+          '<button class="icon-button" type="button" data-action="edit-note" data-id="' + escapeHtml(note.id) + '" aria-label="Edit note">✎</button>' +
+          '<button class="icon-button" type="button" data-action="delete-note" data-id="' + escapeHtml(note.id) + '" aria-label="Delete note">×</button></div>'
+        ).join("") : '<div class="empty">Keep your notes here. Every important idea is worth writing down ✍️</div>';
+      }
+
+      function renderStats() {
+        const goals = state.goals.filter(goal => !goal.month || goal.month === state.month.getFullYear() + "-" + String(state.month.getMonth() + 1).padStart(2, "0")).length;
+        const tasks = state.tasks.filter(task => isInMonth(task.date, state.month));
+        const hours = state.sessions.filter(session => isInMonth(session.date, state.month)).reduce((sum, session) => sum + Number(session.hours || 0), 0);
+        const habitsToday = state.habits.filter(habit => habit.logs && habit.logs[today] === true).length;
+        $("#statGoals").innerHTML = goals + ' <small>goals</small>';
+        $("#statTasks").innerHTML = tasks.filter(task => task.done).length + ' <small>/ ' + tasks.length + '</small>';
+        $("#statHours").innerHTML = hours.toFixed(1).replace(/\.0$/, "") + ' <small>hrs</small>';
+        $("#statHabits").innerHTML = habitsToday + ' <small>/ ' + state.habits.length + '</small>';
+      }
+
+      function getFocusMinutes() {
+        return Math.max(1, Math.min(180, Number($("#focusMinutes") && $("#focusMinutes").value) || 25));
+      }
+      function getBreakMinutes() {
+        return Math.max(1, Math.min(60, Number($("#breakMinutes") && $("#breakMinutes").value) || 5));
+      }
+      function renderTimer() {
+        const minutes = Math.floor(timerSeconds / 60);
+        const seconds = timerSeconds % 60;
+        $("#timerDisplay").textContent = String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+        $("#timerMode").textContent = timerMode === "focus" ? "Focus time" : "Break time";
+        $("#timerToggle").textContent = timerInterval ? "Pause"
+          : timerMode === "break" ? "Start break"
+          : timerSeconds < getFocusMinutes() * 60 ? "Resume"
+          : "Start focus";
+        document.title = (timerInterval ? $("#timerDisplay").textContent + " · " : "") + "Stepwise — Bac Planner";
+      }
+
+      function startTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          renderTimer();
+          return;
+        }
+        timerInterval = setInterval(() => {
+          timerSeconds--;
+          if (timerSeconds <= 0) completeTimer();
+          renderTimer();
+        }, 1000);
+        renderTimer();
+      }
+
+      function completeTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        if (timerMode === "focus") {
+          const minutes = getFocusMinutes();
+          state.sessions.push({
+            id: id(), subject: $("#focusSubject").value.trim() || "General revision",
+            date: today, hours: Number((minutes / 60).toFixed(2)), createdAt: Date.now()
+          });
+          saveState();
+          timerMode = "break";
+          timerSeconds = getBreakMinutes() * 60;
+          render();
+          showToast("Great work! Your study session is logged. Time for a break 🍅");
+        } else {
+          timerMode = "focus";
+          timerSeconds = getFocusMinutes() * 60;
+          showToast("Break's over. Ready for another session? 💪");
+        }
+      }
+
+      function resetTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerMode = "focus";
+        timerSeconds = getFocusMinutes() * 60;
+        renderTimer();
+      }
+
+      function openModal(title, fields, submitLabel, onSave) {
+        $("#modalTitle").textContent = title;
+        $("#modalContent").innerHTML = '<form id="editForm">' + fields +
+          '<div class="modal-actions"><button class="button button-primary" type="submit">' + submitLabel + '</button>' +
+          '<button class="button button-quiet" type="button" data-action="close-modal">Cancel</button></div></form>';
+        $("#modalBackdrop").classList.add("open");
+        const firstInput = $("#modalContent input, #modalContent textarea");
+        if (firstInput) firstInput.focus();
+        $("#editForm").addEventListener("submit", function (event) {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          onSave(form);
+          closeModal();
+        });
+      }
+
+      function closeModal() {
+        $("#modalBackdrop").classList.remove("open");
+        $("#modalContent").innerHTML = "";
+      }
+
+      function field(label, name, value, type, attributes) {
+        const control = type === "textarea"
+          ? '<textarea name="' + name + '" ' + (attributes || "") + '>' + escapeHtml(value || "") + '</textarea>'
+          : '<input name="' + name + '" type="' + (type || "text") + '" value="' + escapeHtml(value || "") + '" ' + (attributes || "") + '>';
+        return '<label class="field">' + label + control + '</label>';
+      }
+
+      function addOrEditTask(task) {
+        const current = task || {};
+        openModal(task ? "Edit task" : "New task", '<div class="form-grid">' +
+          field("What do you need to do?", "title", current.title, "text", 'maxlength="120" required') +
+          field("Subject (optional)", "subject", current.subject, "text", 'maxlength="60" placeholder="e.g. Physics"') +
+          field("Date", "date", current.date || state.selectedDate, "date", "required") +
+          '</div>', task ? "Save changes" : "Add task", form => {
+            const values = { title: form.get("title").trim(), subject: form.get("subject").trim(), date: form.get("date") };
+            if (task) Object.assign(task, values);
+            else state.tasks.push(Object.assign({ id: id(), done: false }, values));
+            saveState(); render(); showToast(task ? "Task updated ✨" : "Task added ✨");
+          });
+      }
+
+      function addOrEditGoal(goal) {
+        const current = goal || {};
+        openModal(goal ? "Edit goal" : "New goal", '<div class="form-grid">' +
+          field("Your goal", "title", current.title, "text", 'maxlength="100" required') +
+          field("Target / number to reach", "target", current.target, "text", 'maxlength="60" placeholder="e.g. 6 lessons"') +
+          field("Current progress (%)", "progress", current.progress == null ? 0 : current.progress, "number", 'min="0" max="100" step="1" required') +
+          '</div>', goal ? "Save changes" : "Add goal", form => {
+            const values = { title: form.get("title").trim(), target: form.get("target").trim(), progress: Math.max(0, Math.min(100, Number(form.get("progress")) || 0)), month: state.month.getFullYear() + "-" + String(state.month.getMonth() + 1).padStart(2, "0") };
+            if (goal) Object.assign(goal, values);
+            else state.goals.push(Object.assign({ id: id() }, values));
+            saveState(); render(); showToast(goal ? "Goal updated 🎯" : "Goal added 🎯");
+          });
+      }
+
+      function addOrEditHabit(habit) {
+        const current = habit || {};
+        openModal(habit ? "Edit habit" : "New habit", '<div class="form-grid">' +
+          field("What habit do you want to build?", "name", current.name, "text", 'maxlength="80" required placeholder="e.g. Review 10 French words"') +
+          '</div>', habit ? "Save changes" : "Add habit", form => {
+            const name = form.get("name").trim();
+            if (habit) habit.name = name;
+            else state.habits.push({ id: id(), name: name, logs: {} });
+            saveState(); render(); showToast(habit ? "Habit updated 🌱" : "Habit added 🌱");
+          });
+      }
+
+      function addOrEditSession(session) {
+        const current = session || {};
+        openModal(session ? "Edit study session" : "Log study session", '<div class="form-grid">' +
+          field("Subject", "subject", current.subject, "text", 'maxlength="60" required placeholder="e.g. Mathematics"') +
+          field("Study time (hours)", "hours", current.hours, "number", 'min="0.1" max="24" step="0.1" required placeholder="e.g. 1.5"') +
+          field("Date", "date", current.date || state.selectedDate, "date", "required") +
+          '</div>', session ? "Save changes" : "Log session", form => {
+            const values = { subject: form.get("subject").trim(), hours: Number(form.get("hours")), date: form.get("date") };
+            if (session) Object.assign(session, values);
+            else state.sessions.push(Object.assign({ id: id(), createdAt: Date.now() }, values));
+            saveState(); render(); showToast("Study session logged 📚");
+          });
+      }
+
+      function addOrEditNote(note) {
+        const current = note || {};
+        openModal(note ? "Edit note" : "New note", '<div class="form-grid">' +
+          field("Title", "title", current.title, "text", 'maxlength="100" required placeholder="e.g. Immunity lesson ideas"') +
+          field("Date", "date", current.date || state.selectedDate, "date", "required") +
+          field("Your note", "body", current.body, "textarea", 'class="field full" maxlength="2000" required placeholder="Write here..."') +
+          '</div>', note ? "Save changes" : "Save note", form => {
+            const values = { title: form.get("title").trim(), date: form.get("date"), body: form.get("body").trim(), updatedAt: Date.now() };
+            if (note) Object.assign(note, values);
+            else state.notes.push(Object.assign({ id: id() }, values));
+            saveState(); render(); showToast(note ? "Note updated 📝" : "Note saved 📝");
+          });
+      }
+
+      function deleteRecord(collection, recordId, label) {
+        const index = collection.findIndex(record => record.id === recordId);
+        if (index >= 0) {
+          collection.splice(index, 1);
+          saveState(); render(); showToast(label + " deleted");
+        }
+      }
+
+      document.addEventListener("click", function (event) {
+        const dayButton = event.target.closest("[data-date]");
+        if (dayButton) {
+          state.selectedDate = dayButton.dataset.date;
+          if (new Date(state.selectedDate + "T00:00:00").getMonth() !== state.month.getMonth()) {
+            const picked = new Date(state.selectedDate + "T00:00:00");
+            state.month = new Date(picked.getFullYear(), picked.getMonth(), 1);
+          }
+          render(); return;
+        }
+        const control = event.target.closest("[data-action]");
+        if (!control) {
+          if (event.target === $("#modalBackdrop")) closeModal();
+          return;
+        }
+        const action = control.dataset.action;
+        const recordId = control.dataset.id;
+        if (action === "add-task") addOrEditTask();
+        else if (action === "quick-add-task") {
+          const input = $("#quickTaskInput");
+          const title = input.value.trim();
+          if (!title) { input.focus(); return; }
+          state.tasks.push({ id: id(), title: title, subject: "", date: state.selectedDate, done: false });
+          input.value = ""; saveState(); render(); showToast("Task added ✨");
+        }
+        else if (action === "add-goal") addOrEditGoal();
+        else if (action === "add-habit") addOrEditHabit();
+        else if (action === "add-session") addOrEditSession();
+        else if (action === "add-note") addOrEditNote();
+        else if (action === "edit-task") addOrEditTask(state.tasks.find(item => item.id === recordId));
+        else if (action === "edit-goal") addOrEditGoal(state.goals.find(item => item.id === recordId));
+        else if (action === "edit-habit") addOrEditHabit(state.habits.find(item => item.id === recordId));
+        else if (action === "edit-session") addOrEditSession(state.sessions.find(item => item.id === recordId));
+        else if (action === "edit-note") addOrEditNote(state.notes.find(item => item.id === recordId));
+        else if (action === "delete-task") deleteRecord(state.tasks, recordId, "Task");
+        else if (action === "delete-goal") deleteRecord(state.goals, recordId, "Goal");
+        else if (action === "delete-habit") deleteRecord(state.habits, recordId, "Habit");
+        else if (action === "delete-session") deleteRecord(state.sessions, recordId, "Session");
+        else if (action === "delete-note") deleteRecord(state.notes, recordId, "Note");
+        else if (action === "toggle-task") {
+          const task = state.tasks.find(item => item.id === recordId);
+          if (task) task.done = control.checked;
+          saveState(); render();
+        }
+        else if (action === "habit-yes" || action === "habit-no") {
+          const habit = state.habits.find(item => item.id === recordId);
+          if (habit) {
+            if (!habit.logs) habit.logs = {};
+            habit.logs[state.selectedDate] = action === "habit-yes";
+            saveState(); render();
+          }
+        }
+        else if (action === "prev-month" || action === "next-month") {
+          const move = action === "next-month" ? 1 : -1;
+          state.month = new Date(state.month.getFullYear(), state.month.getMonth() + move, 1);
+          state.selectedDate = toDateKey(state.month);
+          render();
+        }
+        else if (action === "close-modal") closeModal();
+        else if (action === "scroll-study") $("#pomodoroCard").scrollIntoView({ behavior: "smooth", block: "center" });
+        else if (action === "timer-toggle") startTimer();
+        else if (action === "timer-reset") resetTimer();
+      });
+
+      $("#quickTaskInput").addEventListener("keydown", event => {
+        if (event.key === "Enter") { event.preventDefault(); $('[data-action="quick-add-task"]').click(); }
+      });
+      $("#examDate").addEventListener("change", function () {
+        if (!this.value) return;
+        state.examDate = this.value; saveState(); renderCountdown(); showToast("Exam date updated");
+      });
+      $("#focusMinutes").addEventListener("change", function () {
+        this.value = getFocusMinutes();
+        if (!timerInterval && timerMode === "focus") { timerSeconds = getFocusMinutes() * 60; renderTimer(); }
+      });
+      $("#breakMinutes").addEventListener("change", function () {
+        this.value = getBreakMinutes();
+        if (!timerInterval && timerMode === "break") { timerSeconds = getBreakMinutes() * 60; renderTimer(); }
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeModal();
+      });
+
+      render();
+      renderTimer();
+    })();
+  </script>
+</body>
+</html>
