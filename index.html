@@ -159,6 +159,14 @@
     .progress-track { height: 7px; margin-top: 9px; overflow: hidden; border-radius: 99px; background: #f7edf1; }
     .progress-fill { height: 100%; background: linear-gradient(90deg, var(--red), #ee91b4); border-radius: inherit; }
     .progress-label { min-width: 42px; text-align: right; color: var(--red-dark); font-size: 12px; font-weight: 850; }
+    .monthly-study-goal { padding: 14px; margin-bottom: 12px; border-radius: 15px; background: linear-gradient(120deg, #fff0f4, #fff8fb); }
+    .monthly-study-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .monthly-study-head strong { font-size: 13px; }
+    .monthly-study-input-wrap { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .monthly-study-input { width: 78px; padding: 7px 8px; text-align: center; }
+    .monthly-study-goal .progress-track { height: 9px; margin: 11px 0 7px; }
+    .monthly-study-caption { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 11px; }
+    .monthly-study-caption strong { color: var(--red-dark); }
     .yes-no { display: flex; gap: 5px; }
     .yn-button { border: 1px solid var(--line); background: white; color: var(--muted); padding: 7px 10px; border-radius: 9px; font-size: 11px; font-weight: 750; }
     .yn-button.active { color: white; background: var(--green); border-color: var(--green); }
@@ -346,6 +354,19 @@
           <div><h3>🎯 Monthly goals</h3><p>Set a target and track your progress</p></div>
           <button class="button button-quiet button-small" type="button" data-action="add-goal">＋ Add goal</button>
         </div>
+        <div class="monthly-study-goal" id="monthlyStudyGoal">
+          <div class="monthly-study-head">
+            <strong>📚 Monthly study target</strong>
+            <label class="monthly-study-input-wrap"><input class="monthly-study-input" id="monthlyStudyGoalInput" type="number" min="1" max="744" step="0.5" value="100"><span>hrs</span></label>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Monthly study goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="monthlyStudyProgressFill" style="width:0%"></div>
+          </div>
+          <div class="monthly-study-caption">
+            <span id="monthlyStudyProgressText">0 hrs studied</span>
+            <strong id="monthlyStudyProgressPercent">0%</strong>
+          </div>
+        </div>
         <div class="record-list" id="goalsList"></div>
       </article>
 
@@ -479,6 +500,7 @@
         exams: Array.isArray(saved.exams) ? saved.exams : [],
         reviews: Array.isArray(saved.reviews) ? saved.reviews : [],
         studyGoalHours: Math.max(1, Math.min(24, Number(saved.studyGoalHours) || 6)),
+        monthlyStudyGoals: saved.monthlyStudyGoals && typeof saved.monthlyStudyGoals === "object" ? saved.monthlyStudyGoals : {},
         examDate: saved.examDate || nextJuneFirst(),
         selectedDate: today,
         month: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
@@ -503,7 +525,8 @@
           goals: state.goals, tasks: state.tasks, habits: state.habits,
           sessions: state.sessions, notes: state.notes, examDate: state.examDate,
           studyGoalHours: state.studyGoalHours, subjects: state.subjects,
-          exams: state.exams, reviews: state.reviews
+          exams: state.exams, reviews: state.reviews,
+          monthlyStudyGoals: state.monthlyStudyGoals
         }));
       }
 
@@ -532,6 +555,10 @@
 
       function isInMonth(dateKey, month) {
         return dateKey && dateKey.slice(0, 7) === month.getFullYear() + "-" + String(month.getMonth() + 1).padStart(2, "0");
+      }
+
+      function getMonthKey(month) {
+        return month.getFullYear() + "-" + String(month.getMonth() + 1).padStart(2, "0");
       }
 
       function getSessionMinutes(session) {
@@ -675,6 +702,7 @@
       }
 
       function renderGoals() {
+        renderMonthlyStudyGoal();
         $("#goalsList").innerHTML = state.goals.length ? state.goals.map(goal => {
           const progress = Math.max(0, Math.min(100, Number(goal.progress) || 0));
           return '<div class="goal-row"><div class="record-main">' +
@@ -685,6 +713,26 @@
             '<button class="icon-button" type="button" data-action="edit-goal" data-id="' + escapeHtml(goal.id) + '" aria-label="Edit goal">✎</button>' +
             '<button class="icon-button" type="button" data-action="delete-goal" data-id="' + escapeHtml(goal.id) + '" aria-label="Delete goal">×</button></div>';
         }).join("") : '<div class="empty">Your goals go here. Even a small goal can change your day 💗</div>';
+      }
+
+      function renderMonthlyStudyGoal() {
+        const monthKey = getMonthKey(state.month);
+        const target = Math.max(1, Math.min(744, Number(state.monthlyStudyGoals[monthKey]) || 100));
+        const recordedMinutes = state.sessions
+          .filter(session => isInMonth(session.date, state.month))
+          .reduce((sum, session) => sum + getSessionMinutes(session), 0);
+        const currentMonth = monthKey === getMonthKey(new Date());
+        const activeMinutes = currentMonth && timerMode === "focus"
+          ? Math.max(0, Math.min(focusSessionMinutes, focusSessionMinutes - timerSeconds / 60))
+          : 0;
+        const totalMinutes = recordedMinutes + activeMinutes;
+        const percent = Math.round(totalMinutes / (target * 60) * 1000) / 10;
+        const barPercent = Math.min(100, percent);
+        $("#monthlyStudyGoalInput").value = target;
+        $("#monthlyStudyProgressFill").style.width = barPercent + "%";
+        $("#monthlyStudyProgressFill").parentElement.setAttribute("aria-valuenow", String(barPercent));
+        $("#monthlyStudyProgressText").textContent = formatStudyTime(totalMinutes) + " studied of " + target + " hrs";
+        $("#monthlyStudyProgressPercent").textContent = percent + "%";
       }
 
       function renderHabits() {
@@ -842,6 +890,7 @@
           : "Start focus";
         document.title = (timerInterval ? $("#timerDisplay").textContent + " · " : "") + "Stepwise — Bac Planner";
         renderStudyProgress();
+        renderMonthlyStudyGoal();
       }
 
       function startTimer() {
@@ -1063,7 +1112,7 @@
           goals: state.goals, tasks: state.tasks, habits: state.habits,
           sessions: state.sessions, notes: state.notes, subjects: state.subjects,
           exams: state.exams, reviews: state.reviews,
-          studyGoalHours: state.studyGoalHours, examDate: state.examDate
+          studyGoalHours: state.studyGoalHours, monthlyStudyGoals: state.monthlyStudyGoals, examDate: state.examDate
         };
         const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
@@ -1101,11 +1150,19 @@
           typeof review.lessonId === "string" && isValidDateKey(review.dueDate) &&
           Number.isInteger(Number(review.stage) || 0) && Number(review.stage || 0) >= 0 && Number(review.stage || 0) <= 4 &&
           (review.completed === undefined || typeof review.completed === "boolean"))) return null;
+        let monthlyStudyGoals = {};
+        if (data.monthlyStudyGoals !== undefined) {
+          if (!data.monthlyStudyGoals || typeof data.monthlyStudyGoals !== "object" || Array.isArray(data.monthlyStudyGoals)) return null;
+          monthlyStudyGoals = Object.fromEntries(Object.entries(data.monthlyStudyGoals)
+            .filter(([key, value]) => /^\d{4}-\d{2}$/.test(key) && Number.isFinite(Number(value)))
+            .map(([key, value]) => [key, Math.max(1, Math.min(744, Number(value)))]));
+        }
         return {
           goals: data.goals, tasks: data.tasks, habits: data.habits, sessions: data.sessions,
           notes: data.notes, subjects: subjects.map(subject => Object.assign({}, subject, { lessons: subject.lessons || [] })),
           exams: exams, reviews: reviews.map(review => Object.assign({}, review, { stage: Number(review.stage) || 0, completed: Boolean(review.completed) })),
           studyGoalHours: Math.max(1, Math.min(24, Number(data.studyGoalHours) || 6)),
+          monthlyStudyGoals: monthlyStudyGoals,
           examDate: isValidDateKey(data.examDate) ? data.examDate : nextJuneFirst()
         };
       }
@@ -1290,6 +1347,14 @@
         renderStudyProgress();
         renderWeeklyStats();
         showToast("Daily study goal updated");
+      });
+      $("#monthlyStudyGoalInput").addEventListener("change", function () {
+        const monthKey = getMonthKey(state.month);
+        state.monthlyStudyGoals[monthKey] = Math.max(1, Math.min(744, Number(this.value) || 100));
+        this.value = state.monthlyStudyGoals[monthKey];
+        saveState();
+        renderMonthlyStudyGoal();
+        showToast("Monthly study target updated");
       });
       $("#importFile").addEventListener("change", function () {
         if (this.files && this.files[0]) importBackup(this.files[0]);
